@@ -112,6 +112,33 @@ test('a cycle must be closed, simple, correctly signed and strictly negative', (
   assert.throws(() => verify(possible, fake), ProofError);
 });
 
+test('feasible endpoints alone cannot prove that the claimed interval is tight', () => {
+  const problem = parseCase('gap A B 0ns..3ns\nask A B');
+  const proof = solve(problem);
+  // Both 1 and 3 are attainable. This would discard the genuine tie at 0.
+  proof.minNs = '1';
+  proof.order = 'a-first';
+  proof.schedules[0] = { gapNs: '1', timesNs: { A: '0', B: '1' } };
+  assert.throws(() => verify(problem, proof), /lower bound/);
+});
+
+test('genuine row paths alone cannot prove an unattainable endpoint', () => {
+  const problem = parseCase('gap A B 0ns..3ns\ngap A B 0ns..9ns\nask A B');
+  const proof = solve(problem);
+  // The new upper path is valid but weaker. The schedule fails on line 1.
+  proof.maxNs = '9';
+  proof.upperPath = [{ line: 2, side: 'hi', from: 'A', to: 'B', maxNs: '9' }];
+  proof.schedules[1] = { gapNs: '9', timesNs: { A: '0', B: '9' } };
+  assert.throws(() => verify(problem, proof), /schedule violates line 1/);
+});
+
+test('three valid signs alone do not prove an unbounded interval', () => {
+  const problem = parseCase('gap A B -1ns..1ns\nask A B');
+  const { format, ask, rows, order, schedules } = solve(problem);
+  const fake = { format, ask, rows, order, schedules, kind: 'unlinked', cut: ['A'] };
+  assert.throws(() => verify(problem, fake), /crosses the partition/);
+});
+
 test('proofs bind even unused rows and check assignments outside the queried component', () => {
   const text = 'gap A B 1ns\ngap X Y 0ns..10ns\nask A B';
   const problem = parseCase(text);

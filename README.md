@@ -16,12 +16,14 @@ For the command line and the entire test suite, use **Node.js 20 or newer** from
 node --test
 ```
 
+To solve the opening case and then verify it from a pipe, run
+
 ```sh
 node order.mjs solve examples/start.case
 node order.mjs solve examples/start.case | node order.mjs verify examples/start.case -
 ```
 
-The first command prints a JSON proof. The second runs a separate checker against the original case. Its receipt is
+The solver prints a JSON proof. The separate checker reads that proof against the original case and returns
 
 ```json
 {"status":"verified","ask":["green","move"],"kind":"bounded","order":"any","minNs":"-2000000","maxNs":"4000000"}
@@ -65,13 +67,13 @@ Every time is an integer number of nanoseconds. Decimal digits go directly to `B
 | [Networks](test/networks.test.mjs) | 160,000 assignments across 256 seeded two-clock cases. Another 200 networks exercise clock shifts, query reversal, row order, duplicates and extra evidence. A 128-node cycle fails by 1 ns |
 | [Cases](test/case.test.mjs) | Invalid UTF-8, BOM, control marks, mixed line endings, bad names, empty and oversized cases, decimal precision and boundary sizes |
 | [Solver](test/solve.test.mjs) | All examples, disconnected conflicts, repeated events, self-loops, prototype names, zero cycles and a long chain of large integers |
-| [Checker](test/check.test.mjs) | Corrupted witnesses, paths, cycles, partitions and unused rows. Alternative valid proofs, duplicate keys, rounded line numbers and deeply nested JSON |
+| [Checker](test/check.test.mjs) | Convincing but incomplete claims, corrupted witnesses, paths, cycles, partitions and unused rows. Alternative valid proofs, duplicate keys, rounded line numbers and deeply nested JSON |
 | [CLI](test/cli.test.mjs) | Subprocesses, files, pipes, diagnostics, exit codes and byte limits |
 | [Offline build](test/web.test.mjs) | Rebuild equality and script interactions using a small DOM test double. This suite does not measure rendered layout or drive native dialogs |
 
 ## Limits and assumptions
 
-A case may contain 65,536 UTF-8 bytes, 1,024 UTF-16 code units per line, 512 measurements and 128 clock and event names combined. Proofs may use 262,144 UTF-8 bytes. The browser gap explorer accepts up to 39 integer digits in nanoseconds. Diagram positions are approximate. Numeric labels retain every digit.
+A case may contain 65,536 UTF-8 bytes, 1,024 UTF-16 code units per line, 512 measurements and 128 clock and event names combined. Tabs can separate words in a statement. Comments must be free of control characters, including tabs. Proofs may use 262,144 UTF-8 bytes. The browser gap explorer accepts up to 39 integer digits in nanoseconds. Diagram positions are approximate. Numeric labels retain every digit.
 
 Clocks must have equal rates and fixed offsets. Intervals are hard, inclusive bounds. A repeated event name means a single physical instant. Drift, resets within a named clock, probabilistic errors, disjoint ranges and automatic event matching are outside scope. A valid proof establishes the consequences of the supplied rows. It cannot authenticate an observation or establish causality.
 

@@ -60,8 +60,8 @@ function validName(name) {
   return /^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(name);
 }
 
-// Tab is a separator. Check the entire line, including the comment, before
-// stripping anything. Reject bidi controls that could disguise the input.
+// Tab is a word separator in a statement. Comments permit no controls.
+// Check the whole line for bidi controls before stripping any text.
 const forbidden = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufeff\p{Bidi_Control}]/u;
 
 export function parseCase(text) {
@@ -79,7 +79,12 @@ export function parseCase(text) {
     if (raw.length > MAX_LINE) throw new CaseError('length', 'Use at most 1,024 UTF-16 units per line.', line);
     if (forbidden.test(raw)) throw new CaseError('character', 'Remove control marks or unusual line breaks.', line);
 
-    const words = raw.split('#', 1)[0].split(/[ \t]+/).filter(Boolean);
+    const comment = raw.indexOf('#');
+    if (comment >= 0 && raw.includes('\t', comment)) {
+      throw new CaseError('character', 'Use spaces instead of tabs inside a comment.', line);
+    }
+    const statement = comment < 0 ? raw : raw.slice(0, comment);
+    const words = statement.split(/[ \t]+/).filter(Boolean);
     if (!words.length) continue;
     const [op, left, right, value] = words;
     if (op !== 'gap' && op !== 'seen' && op !== 'ask') {

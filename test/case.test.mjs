@@ -80,7 +80,7 @@ test('fatal UTF-8 decoding catches overlong, truncated, surrogate and out-of-ran
 });
 
 test('invisible control and directional characters cannot hide in comments', () => {
-  for (const codePoint of [0, 8, 11, 12, 14, 27, 31, 127, 128, 159, 0x061c,
+  for (const codePoint of [0, 8, 9, 11, 12, 14, 27, 31, 127, 128, 159, 0x061c,
     0x200e, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2066, 0x2069]) {
     rejects(valid + '\n# ok' + String.fromCodePoint(codePoint), 'character', 3);
   }
