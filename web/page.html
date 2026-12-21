@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Proof of Order · Compare events across clocks</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <header class="masthead wrap">
+    <div class="brand">
+      <svg width="51" height="44" viewBox="0 0 51 44" fill="none" aria-hidden="true">
+        <path stroke="currentColor" stroke-width="1.6" d="M1 12H50M1 32H50M5 6V12M15 3V12M25 6V12M35 3V12M45 6V12M5 32V38M15 32V41M25 32V38M35 32V41M45 32V38"/>
+        <g stroke="var(--accent)" stroke-width="2.6" fill="var(--accent)">
+          <path d="M15 12L35 32"/><circle cx="15" cy="12" r="3.1"/><circle cx="35" cy="32" r="3.1"/>
+        </g>
+      </svg>
+      <h1>Proof of <i>Order</i></h1>
+    </div>
+    <div class="actions">
+      <button id="guide-open" class="link">Case guide</button>
+      <button id="verify" disabled>Check a proof</button>
+      <button id="download" class="primary" disabled>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M9 1V12M4 7L9 12L14 7M2 12V16H16V12"/>
+        </svg>
+        Save proof
+      </button>
+    </div>
+    <input type="file" id="proof-file" accept=".json,application/json" hidden>
+  </header>
+  <p class="wrap intro">Which event came first? Compare readings from clocks with different zero points.</p>
+  <div class="wrap" role="status" aria-live="polite">
+    <p id="file-status" class="message" hidden></p>
+  </div>
+  <noscript><p class="wrap">Enable JavaScript to run this offline tool.</p></noscript>
+  <main class="wrap">
+    <section class="source" aria-labelledby="input-title">
+      <div class="row">
+        <h2 class="eyebrow" id="input-title">Measurements</h2>
+        <div class="actions compact">
+          <button id="open-case" class="link">Open case</button>
+          <button id="save-case" class="link">Save case</button>
+          <input type="file" id="case-file" accept=".case,.txt,text/plain" hidden>
+        </div>
+      </div>
+      <div class="picker">
+        <select id="example" aria-label="Choose an example">
+          <option value="" disabled>Edited case</option>
+        </select>
+        <button id="reset" title="Restore the original text">Reset</button>
+      </div>
+      <div class="editor">
+        <pre id="numbers" aria-hidden="true"></pre>
+        <textarea id="case" aria-label="Case text" aria-describedby="case-tip"
+          wrap="off" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <p class="fine" id="case-tip">Edit any line to recalculate. The last name in <code>ask</code> is measured relative to the first.</p>
+      <p class="note" id="case-note"></p>
+      <button class="link accent" id="narrow" hidden>Add the 500 ms flash reading →</button>
+    </section>
+
+    <section class="result" aria-labelledby="result-title">
+      <div class="row">
+        <h2 class="eyebrow" id="result-title">Verdict</h2>
+        <span id="checked" class="checked" hidden>✓ Proof checked</span>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <h3 id="headline"></h3>
+        <div id="range"></div>
+        <p id="detail"></p>
+      </div>
+      <button class="link accent" id="locate" hidden>Go to this line →</button>
+      <div id="viewer" hidden>
+        <div class="row figure-heading">
+          <h4>Possible timelines</h4>
+          <div class="legend">
+            <span id="event-a"></span>
+            <span id="event-b"></span>
+          </div>
+        </div>
+        <div id="timelines" role="group" aria-label="Choose a timeline"></div>
+        <p class="fine" id="timeline-tip">Select a row to inspect the schedule. Marker positions are approximate.</p>
+        <form id="try-gap" hidden>
+          <label for="gap">Try a gap</label>
+          <input id="gap" type="text" autocomplete="off" spellcheck="false" placeholder="1ms or 1000000ns" aria-describedby="gap-message">
+          <button type="submit">Show</button>
+        </form>
+        <p role="status" id="gap-message" class="fine error"></p>
+      </div>
+    </section>
+
+    <section class="schedule" id="schedule" aria-labelledby="schedule-title" hidden>
+      <h2 id="schedule-title">One possible schedule</h2>
+      <p id="schedule-text" aria-live="polite"></p>
+      <div id="times"></div>
+    </section>
+    <section class="proof" id="proof" aria-labelledby="proof-title" hidden>
+      <h2 id="proof-title"></h2>
+      <p id="proof-text"></p>
+      <div id="paths"></div>
+    </section>
+    <details id="audit" hidden>
+      <summary id="audit-label"></summary>
+      <p>Each difference below comes from the selected schedule. Both endpoints count.</p>
+      <div id="checks"></div>
+    </details>
+  </main>
+  <footer class="wrap">
+    <span>Integer nanoseconds · Equal clock rates · Fixed offsets</span>
+    <span>Works offline. Files stay on this device.</span>
+  </footer>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="row">
+      <h2 id="guide-title">Case guide</h2>
+      <button id="guide-close" autofocus>Close</button>
+    </div>
+    <p>A clock reports elapsed time since its own zero point. All clocks must run at the same rate. Give a reset clock a new name. Reuse an event name only for the same instant.</p>
+    <dl>
+      <dt>seen cam flash 100ms</dt>
+      <dd>The camera read 100 ms at the flash.</dd>
+      <dt>gap flash move 1ms..2ms</dt>
+      <dd>Movement followed the flash by 1 to 2 ms, inclusive.</dd>
+      <dt>ask flash move</dt>
+      <dd>Compute move minus flash. A positive gap means the flash came first. A negative gap means movement came first.</dd>
+    </dl>
+    <p>Write one statement per line, with exactly one question anywhere. Both events in the question must appear in measurements. An event and a clock may share a name. The proof prefixes a clock with <code>@</code>.</p>
+    <h3>Numbers and names</h3>
+    <p>Use a sign if needed, up to 24 integer digits and a unit. Omit leading zeros. Use up to nine decimals for <code>s</code>, six for <code>ms</code>, three for <code>us</code> and none for <code>ns</code>. Join two times with <code>..</code> without spaces. The gap explorer also accepts an integer of up to 39 digits in nanoseconds.</p>
+    <p>Start names with an ASCII letter. Use letters, digits, underscores and hyphens, up to 32 characters. Case matters. Separate words with spaces or tabs. A <code>#</code> starts a comment.</p>
+    <p>Use UTF-8. Limits are 65,536 bytes, 1,024 UTF-16 units per line, 512 measurements and 128 named clocks and events in total.</p>
+    <h3>Checking a proof</h3>
+    <p>Save a proof, then use <b>Check a proof</b> with the matching case in the editor. A separate checker validates every referenced inequality and every supplied time. It does no search. Proof files include the measurements, question and measurement line numbers. Comments are omitted.</p>
+    <p>The conclusions depend on your input limits. This tool cannot detect clock drift, validate an instrument or establish causality. All built-in examples are fictional.</p>
+  </dialog>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

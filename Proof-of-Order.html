@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Proof of Order · Compare events across clocks</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #232321;
+  --muted: #605e5a;
+  --rule: #d7d6d1;
+  --paper: #f7f7f4;
+  --accent: #912f27;
+  --wash: #fbf2ee;
+  --serif: "Times New Roman", Times, serif;
+  --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  color: var(--ink);
+  background: #fff;
+  font: 15px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, h3, h4, p, pre, dl, dd { margin: 0; }
+body { padding: 0 4.5vw; }
+.wrap { max-width: 1180px; margin-inline: auto; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; line-height: 1.08; }
+h2 { font-size: 30px; letter-spacing: -.025em; }
+h3 { font-size: 24px; }
+h4 { font-size: 21px; }
+p { color: var(--muted); line-height: 1.55; }
+code, dt { font: .97em var(--mono); color: var(--ink); }
+button, select, input {
+  font: 550 14px/1.25 system-ui, sans-serif;
+  min-height: 41px;
+  padding: 9px 15px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #bbb9b3;
+  border-radius: 4px;
+}
+button, select, summary { cursor: pointer; }
+button, .actions, .masthead, .row, .brand, .picker, footer, .legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button { justify-content: center; }
+button:not(:disabled):hover, select:hover { background: var(--paper); border-color: var(--ink); }
+button:disabled { cursor: default; opacity: .46; }
+button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+button.primary:not(:disabled):hover { background: #72211a; border-color: #72211a; }
+button.link { padding: 0; border: 0; background: transparent; }
+button.link:not(:disabled):hover { background: transparent; text-decoration: underline; text-underline-offset: .23em; }
+.accent, .error, .message { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.row, .masthead, footer { justify-content: space-between; }
+.row { flex-wrap: wrap; }
+.masthead { padding: 28px 0 21px; border-bottom: 2px solid var(--ink); flex-wrap: wrap; gap: 16px; }
+.brand { gap: 16px; }
+h1 { font-size: clamp(36px, 3.5vw, 46px); letter-spacing: -.045em; }
+#guide-open { margin-right: 12px; }
+.intro { padding: 15px 0 17px; font-size: 16px; border-bottom: 1px solid var(--rule); }
+.message { padding: 12px 0; border-bottom: 1px solid var(--rule); font-weight: 550; }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1fr);
+  column-gap: clamp(32px, 5.5vw, 78px);
+  row-gap: 32px;
+  padding-top: 24px;
+}
+main > * { min-width: 0; }
+main p, main h3, .legend, td, th, .timeline, .amount { overflow-wrap: anywhere; }
+.source > .row, .result > .row { min-height: 34px; margin-bottom: 12px; }
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font: 700 12px/1.2 system-ui, sans-serif;
+}
+.compact { gap: 18px; }
+.compact button { font-size: 13px; min-height: 34px; }
+.picker { margin-bottom: 12px; }
+select { min-width: 0; flex: 1; padding-left: 11px; }
+.editor {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  --gutter: 3.15em;
+}
+.editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#numbers, textarea {
+  font: clamp(13px, 1.11vw, 15px)/1.83 var(--mono);
+  padding-block: 13px;
+  padding-inline: .85em;
+  tab-size: 2;
+}
+#numbers {
+  user-select: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  text-align: right;
+  width: var(--gutter);
+  color: #75736f;
+  border-right: 1px solid var(--rule);
+}
+textarea {
+  display: block;
+  width: calc(100% - var(--gutter));
+  margin-left: var(--gutter);
+  color: var(--ink);
+  background: transparent;
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+  min-height: 150px;
+  max-height: 620px;
+  border: 0;
+  outline: 0 !important;
+}
+textarea::selection { background: #f1ccc1; color: var(--ink); }
+.fine { font-size: 13px; line-height: 1.45; }
+#case-tip, #timeline-tip { margin-top: 9px; }
+.note { margin-top: 17px; color: var(--ink); }
+#narrow { margin-top: 3px; min-height: 32px; }
+.checked { color: var(--accent); font-size: 13px; font-weight: 600; }
+#headline { font-size: clamp(36px, 3.55vw, 49px); letter-spacing: -.035em; }
+#range { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 16px; margin: 12px 0 6px; }
+#range:empty { margin: 0; }
+#range code { font-size: 16px; overflow-wrap: anywhere; }
+.amount { font: 400 28px/1.15 var(--serif); color: var(--accent); }
+#detail { margin-top: 8px; }
+.figure-heading { margin: 24px 0 11px; }
+.legend { color: var(--muted); gap: 16px; font: 13px/1.4 var(--mono); }
+.legend span { min-width: 0; }
+.legend span::before, .point, .anchor { content: ""; display: inline-block; vertical-align: middle; }
+#event-a::before, .anchor { width: 2px; height: 17px; background: var(--ink); }
+#event-b::before, .point { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; }
+.legend span::before { margin-right: 7px; }
+#timelines { border-bottom: 1px solid var(--rule); }
+.timeline {
+  width: 100%;
+  min-height: 51px;
+  display: grid;
+  grid-template-columns: minmax(110px, 1.3fr) minmax(115px, 2.4fr) minmax(74px, .87fr);
+  gap: 17px;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  text-align: left;
+  font-size: 14px;
+}
+.timeline[aria-pressed="true"], .timeline[aria-pressed="true"]:hover { background: var(--wash); }
+.timeline:focus-visible { position: relative; z-index: 1; }
+.outcome { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.outcome::before { content: ""; flex: 0 0 11px; height: 11px; border-radius: 50%; border: 1px solid #96948f; }
+[aria-pressed="true"] .outcome::before { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 2px white; }
+.track { position: relative; display: block; height: 1px; background: #aeadab; }
+.track::before {
+  position: absolute;
+  content: "";
+  left: min(var(--zero), var(--gap));
+  right: calc(100% - max(var(--zero), var(--gap)));
+  height: 2px;
+  background: var(--accent);
+}
+.anchor, .point { position: absolute; top: 50%; transform: translate(-50%,-50%); }
+.anchor { left: var(--zero); height: 24px; }
+.point { left: var(--gap); width: 11px; height: 11px; box-shadow: 0 0 0 2px white; }
+.timeline .value { text-align: right; color: var(--accent); font-weight: 600; min-width: 0; }
+#try-gap { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+#try-gap label { font-weight: 550; font-size: 14px; }
+#gap { font: 14px/1.3 var(--mono); flex: 1; min-width: 0; }
+#gap-message:not(:empty) { margin-top: 8px; }
+.schedule, .proof { padding-top: 21px; border-top: 1px solid var(--ink); }
+.schedule > p, .proof > p, #audit p { font-size: 14px; margin: 9px 0 17px; }
+#times, #paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+#times:has(> :only-child), #paths:has(> :only-child) { grid-template-columns: 1fr; }
+.proof.wide { grid-column: 1 / -1; }
+.wide #paths { display: block; max-width: 710px; }
+table { width: 100%; text-align: left; border-collapse: collapse; table-layout: fixed; }
+caption, .group-name { text-align: left; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+td, th { font-size: 13px; padding: 7px 0; border-top: 1px solid var(--rule); }
+th { font-weight: 500; }
+td:last-child { text-align: right; }
+td + td, th + td { padding-left: 8px; }
+#times th, #paths td:nth-child(2), #checks td:nth-child(2) { font: 13px/1.4 var(--mono); }
+#paths th, #checks th { width: 39px; }
+#paths td:last-child { width: 34%; }
+.line-ref { font-size: 13px; color: var(--accent); min-height: 27px; min-width: 26px; padding: 1px 5px; border: 1px solid var(--rule); border-radius: 3px; }
+.path-sum { color: var(--ink); font-size: 14px; border-top: 1px solid var(--ink); padding-top: 8px; }
+.group-list { font: 14px/1.65 var(--mono); overflow-wrap: anywhere; }
+#audit { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
+summary { font-weight: 550; padding: 15px 0; }
+summary:hover { color: var(--accent); }
+#checks td:nth-child(3) { text-align: right; }
+footer { margin-top: 25px; padding: 20px 0 28px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); flex-wrap: wrap; }
+dialog { width: min(91%, 650px); max-height: 86vh; color: var(--ink); padding: 28px; border: 1px solid var(--rule); border-radius: 5px; }
+dialog::backdrop { background: rgb(25 23 19 / 38%); }
+dialog p, dl { margin-top: 14px; }
+dialog h3 { margin-top: 22px; }
+dl { background: var(--paper); padding: 16px; }
+dt { font-weight: 600; margin-bottom: 4px; }
+dd + dt { margin-top: 12px; }
+
+@media (max-width: 1040px) {
+  body { padding-inline: 3vw; }
+  main { column-gap: 30px; }
+  .timeline { gap: 10px; padding-inline: 8px; }
+  #times, #paths { gap: 16px; }
+}
+
+@media (max-width: 880px) {
+  body { padding-inline: 5vw; }
+  .wrap { max-width: 680px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .masthead { padding: 21px 0 16px; }
+  .brand { gap: 10px; }
+  .brand svg { width: 40px; }
+  .actions { gap: 12px; }
+  #guide-open { margin-right: 0; }
+  .intro { font-size: 15px; }
+  .result { border-top: 1px solid var(--ink); padding-top: 16px; }
+  #headline { font-size: clamp(34px, 6vw, 42px); }
+  #numbers, textarea { font-size: 14px; }
+  .source > .row, .result > .row { margin-bottom: 8px; }
+  .note { margin-top: 12px; }
+}
+
+@media (max-width: 540px) {
+  .masthead > .actions { width: 100%; justify-content: space-between; gap: 5px; }
+  .masthead > .actions button { padding-inline: 10px; font-size: 13px; gap: 6px; }
+  #guide-open { padding-inline: 0 5px; }
+  #numbers, textarea { font-size: 13px; padding-inline: .6em; }
+  .editor { --gutter: 2.6em; }
+  .timeline { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, .9fr); font-size: 13px; }
+  .outcome { gap: 6px; }
+  #try-gap { gap: 8px; }
+  #gap, #try-gap button { padding-inline: 8px; font-size: 13px; }
+  #paths { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  #times { grid-template-columns: minmax(0, 1fr); }
+  .legend { gap: 10px; }
+  footer { font-size: 12px; }
+  dialog { padding: 20px; }
+}
+
+@media (max-width: 365px) {
+  .masthead > .actions button { padding-inline: 7px; font-size: 12px; }
+  #download svg { display: none; }
+  .timeline { gap: 7px; padding-inline: 5px; }
+  .compact { gap: 10px; }
+  .compact button { font-size: 12px; }
+}
+
+@media print {
+  .actions, .picker, #try-gap, #timeline-tip, #case-tip, #narrow, footer { display: none; }
+  body { padding: 0; }
+  main { display: block; padding: 0; }
+  section { margin-block: 20px; break-inside: avoid; }
+  .proof table, .schedule table { break-inside: auto; }
+  tr { break-inside: avoid; }
+  .editor { display: none; }
+}
+</style>
+</head>
+<body>
+  <header class="masthead wrap">
+    <div class="brand">
+      <svg width="51" height="44" viewBox="0 0 51 44" fill="none" aria-hidden="true">
+        <path stroke="currentColor" stroke-width="1.6" d="M1 12H50M1 32H50M5 6V12M15 3V12M25 6V12M35 3V12M45 6V12M5 32V38M15 32V41M25 32V38M35 32V41M45 32V38"/>
+        <g stroke="var(--accent)" stroke-width="2.6" fill="var(--accent)">
+          <path d="M15 12L35 32"/><circle cx="15" cy="12" r="3.1"/><circle cx="35" cy="32" r="3.1"/>
+        </g>
+      </svg>
+      <h1>Proof of <i>Order</i></h1>
+    </div>
+    <div class="actions">
+      <button id="guide-open" class="link">Case guide</button>
+      <button id="verify" disabled>Check a proof</button>
+      <button id="download" class="primary" disabled>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M9 1V12M4 7L9 12L14 7M2 12V16H16V12"/>
+        </svg>
+        Save proof
+      </button>
+    </div>
+    <input type="file" id="proof-file" accept=".json,application/json" hidden>
+  </header>
+  <p class="wrap intro">Which event came first? Compare readings from clocks with different zero points.</p>
+  <div class="wrap" role="status" aria-live="polite">
+    <p id="file-status" class="message" hidden></p>
+  </div>
+  <noscript><p class="wrap">Enable JavaScript to run this offline tool.</p></noscript>
+  <main class="wrap">
+    <section class="source" aria-labelledby="input-title">
+      <div class="row">
+        <h2 class="eyebrow" id="input-title">Measurements</h2>
+        <div class="actions compact">
+          <button id="open-case" class="link">Open case</button>
+          <button id="save-case" class="link">Save case</button>
+          <input type="file" id="case-file" accept=".case,.txt,text/plain" hidden>
+        </div>
+      </div>
+      <div class="picker">
+        <select id="example" aria-label="Choose an example">
+          <option value="" disabled>Edited case</option>
+        </select>
+        <button id="reset" title="Restore the original text">Reset</button>
+      </div>
+      <div class="editor">
+        <pre id="numbers" aria-hidden="true"></pre>
+        <textarea id="case" aria-label="Case text" aria-describedby="case-tip"
+          wrap="off" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <p class="fine" id="case-tip">Edit any line to recalculate. The last name in <code>ask</code> is measured relative to the first.</p>
+      <p class="note" id="case-note"></p>
+      <button class="link accent" id="narrow" hidden>Add the 500 ms flash reading →</button>
+    </section>
+
+    <section class="result" aria-labelledby="result-title">
+      <div class="row">
+        <h2 class="eyebrow" id="result-title">Verdict</h2>
+        <span id="checked" class="checked" hidden>✓ Proof checked</span>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <h3 id="headline"></h3>
+        <div id="range"></div>
+        <p id="detail"></p>
+      </div>
+      <button class="link accent" id="locate" hidden>Go to this line →</button>
+      <div id="viewer" hidden>
+        <div class="row figure-heading">
+          <h4>Possible timelines</h4>
+          <div class="legend">
+            <span id="event-a"></span>
+            <span id="event-b"></span>
+          </div>
+        </div>
+        <div id="timelines" role="group" aria-label="Choose a timeline"></div>
+        <p class="fine" id="timeline-tip">Select a row to inspect the schedule. Marker positions are approximate.</p>
+        <form id="try-gap" hidden>
+          <label for="gap">Try a gap</label>
+          <input id="gap" type="text" autocomplete="off" spellcheck="false" placeholder="1ms or 1000000ns" aria-describedby="gap-message">
+          <button type="submit">Show</button>
+        </form>
+        <p role="status" id="gap-message" class="fine error"></p>
+      </div>
+    </section>
+
+    <section class="schedule" id="schedule" aria-labelledby="schedule-title" hidden>
+      <h2 id="schedule-title">One possible schedule</h2>
+      <p id="schedule-text" aria-live="polite"></p>
+      <div id="times"></div>
+    </section>
+    <section class="proof" id="proof" aria-labelledby="proof-title" hidden>
+      <h2 id="proof-title"></h2>
+      <p id="proof-text"></p>
+      <div id="paths"></div>
+    </section>
+    <details id="audit" hidden>
+      <summary id="audit-label"></summary>
+      <p>Each difference below comes from the selected schedule. Both endpoints count.</p>
+      <div id="checks"></div>
+    </details>
+  </main>
+  <footer class="wrap">
+    <span>Integer nanoseconds · Equal clock rates · Fixed offsets</span>
+    <span>Works offline. Files stay on this device.</span>
+  </footer>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="row">
+      <h2 id="guide-title">Case guide</h2>
+      <button id="guide-close" autofocus>Close</button>
+    </div>
+    <p>A clock reports elapsed time since its own zero point. All clocks must run at the same rate. Give a reset clock a new name. Reuse an event name only for the same instant.</p>
+    <dl>
+      <dt>seen cam flash 100ms</dt>
+      <dd>The camera read 100 ms at the flash.</dd>
+      <dt>gap flash move 1ms..2ms</dt>
+      <dd>Movement followed the flash by 1 to 2 ms, inclusive.</dd>
+      <dt>ask flash move</dt>
+      <dd>Compute move minus flash. A positive gap means the flash came first. A negative gap means movement came first.</dd>
+    </dl>
+    <p>Write one statement per line, with exactly one question anywhere. Both events in the question must appear in measurements. An event and a clock may share a name. The proof prefixes a clock with <code>@</code>.</p>
+    <h3>Numbers and names</h3>
+    <p>Use a sign if needed, up to 24 integer digits and a unit. Omit leading zeros. Use up to nine decimals for <code>s</code>, six for <code>ms</code>, three for <code>us</code> and none for <code>ns</code>. Join two times with <code>..</code> without spaces. The gap explorer also accepts an integer of up to 39 digits in nanoseconds.</p>
+    <p>Start names with an ASCII letter. Use letters, digits, underscores and hyphens, up to 32 characters. Case matters. Separate words with spaces or tabs. A <code>#</code> starts a comment.</p>
+    <p>Use UTF-8. Limits are 65,536 bytes, 1,024 UTF-16 units per line, 512 measurements and 128 named clocks and events in total.</p>
+    <h3>Checking a proof</h3>
+    <p>Save a proof, then use <b>Check a proof</b> with the matching case in the editor. A separate checker validates every referenced inequality and every supplied time. It does no search. Proof files include the measurements, question and measurement line numbers. Comments are omitted.</p>
+    <p>The conclusions depend on your input limits. This tool cannot detect clock drift, validate an instrument or establish causality. All built-in examples are fictional.</p>
+  </dialog>
+  <script>
+(() => {
+'use strict';
+
+// src/case.mjs
+// Parse a case before constructing any graph. One row always denotes
+// lo <= time(to) - time(from) <= hi, including observations of a clock.
+const MAX_CASE_BYTES = 65_536;
+const MAX_LINE = 1_024;
+const MAX_ROWS = 512;
+const MAX_NODES = 128;
+
+class CaseError extends Error {
+  constructor(code, message, line) {
+    super(message);
+    this.name = 'CaseError';
+    this.code = code;
+    this.line = line;
+  }
+}
+
+function tooBig() {
+  throw new CaseError('size', 'A case may use at most 65,536 UTF-8 bytes.');
+}
+
+// Keep the BOM until after the size check. A second BOM must stay visible.
+function readCaseBytes(bytes) {
+  if (bytes.length > MAX_CASE_BYTES) tooBig();
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new CaseError('encoding', 'Use well-formed UTF-8 for the case.');
+  }
+}
+
+const decimals = { s: 9, ms: 6, us: 3, ns: 0 };
+const timePattern = /^([+-]?)(0|[1-9][0-9]{0,23})(?:\.([0-9]{1,9}))?(ms|us|ns|s)$/;
+
+function parseTime(word, line) {
+  const match = timePattern.exec(word);
+  if (!match) {
+    throw new CaseError('time', 'Use a decimal such as -1.02ms with the unit s, ms, us or ns.', line);
+  }
+  const [, sign, whole, fraction = '', unit] = match;
+  const places = decimals[unit];
+  if (fraction.length > places) {
+    throw new CaseError('precision', 'Use at most 9 decimals for s, 6 for ms, 3 for us and none for ns.', line);
+  }
+  const ns = BigInt(whole + fraction.padEnd(places, '0'));
+  return sign === '-' ? -ns : ns;
+}
+
+function parseRange(word, line) {
+  const parts = word.split('..');
+  if (parts.length > 2 || parts.includes('')) {
+    throw new CaseError('range', 'Use a single time or two times joined by .. with no spaces.', line);
+  }
+  const lo = parseTime(parts[0], line);
+  const hi = parts.length === 2 ? parseTime(parts[1], line) : lo;
+  if (lo > hi) throw new CaseError('range', 'The lower endpoint exceeds the upper endpoint.', line);
+  return [lo, hi];
+}
+
+function validName(name) {
+  return /^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(name);
+}
+
+// Tab is a separator. Check the entire line, including the comment, before
+// stripping anything. Reject bidi controls that could disguise the input.
+const forbidden = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufeff\p{Bidi_Control}]/u;
+
+function parseCase(text) {
+  if (typeof text !== 'string') throw new CaseError('encoding', 'Expected case text.');
+  if (text.length > MAX_CASE_BYTES || new TextEncoder().encode(text).length > MAX_CASE_BYTES) tooBig();
+  if (/[\ud800-\udfff]/u.test(text)) throw new CaseError('encoding', 'The text contains an unpaired surrogate.');
+
+  const rows = [];
+  const nodes = new Set();
+  let query;
+  let questionLine;
+  const lines = text.replace(/^\ufeff/, '').split(/\r\n?|\n/);
+  for (const [index, raw] of lines.entries()) {
+    const line = index + 1;
+    if (raw.length > MAX_LINE) throw new CaseError('length', 'Use at most 1,024 UTF-16 units per line.', line);
+    if (forbidden.test(raw)) throw new CaseError('character', 'Remove control marks or unusual line breaks.', line);
+
+    const words = raw.split('#', 1)[0].split(/[ \t]+/).filter(Boolean);
+    if (!words.length) continue;
+    const [op, left, right, value] = words;
+    if (op !== 'gap' && op !== 'seen' && op !== 'ask') {
+      throw new CaseError('command', 'Start the line with seen, gap or ask.', line);
+    }
+    if (words.length !== (op === 'ask' ? 3 : 4)) {
+      throw new CaseError('arity', 'Use two names after ask. Add a time or range after seen or gap.', line);
+    }
+    if (!validName(left) || !validName(right)) {
+      throw new CaseError('name', 'Start with an ASCII letter. Use 1–32 letters, digits, underscores or hyphens.', line);
+    }
+    if (op === 'ask') {
+      if (query) throw new CaseError('query', 'Keep only one ask line.', line);
+      query = [left, right];
+      questionLine = line;
+      continue;
+    }
+
+    if (rows.length >= MAX_ROWS) throw new CaseError('rows', 'Use at most 512 measurement lines.', line);
+    const from = op === 'seen' ? '@' + left : left;
+    const to = right;
+    nodes.add(from).add(to);
+    if (nodes.size > MAX_NODES) throw new CaseError('nodes', 'Use at most 128 events and clocks in total.', line);
+    const [lo, hi] = parseRange(value, line);
+    rows.push({ line, from, to, lo, hi });
+  }
+  if (!query) throw new CaseError('query', 'Add one question such as ask start stop.');
+  if (!query.every(name => nodes.has(name))) {
+    throw new CaseError('unknown', 'Measure both events in the question. A clock name alone is insufficient.', questionLine);
+  }
+  return { query, rows, nodes: [...nodes] };
+}
+
+// src/solve.mjs
+// An arc from u to v means t(v) <= t(u) + weight. A lower bound
+// contributes an arc in the opposite direction with its sign reversed.
+function arcsFor(rows) {
+  return rows.flatMap(({ line, from, to, hi, lo }) => [
+    { line, side: 'hi', from, to, weight: hi },
+    { line, side: 'lo', from: to, to: from, weight: -lo },
+  ]);
+}
+
+function step({ line, side, from, to, weight }) {
+  return { line, side, from, to, maxNs: String(weight) };
+}
+
+function negativeCycle(last, previous, nodes) {
+  // The final update can be downstream of a negative loop. Walk back
+  // a full vertex count before collecting the loop, then face forward.
+  let start = last;
+  for (let i = 0; i < nodes.length; i++) start = previous.get(start).from;
+  let at = start;
+  const cycle = [];
+  do {
+    const arc = previous.get(at);
+    cycle.push(arc);
+    at = arc.from;
+  } while (at !== start);
+  return cycle.reverse();
+}
+
+function bellmanFord(nodes, arcs, source) {
+  // With no source, start all nodes at zero. This also checks components
+  // unreachable from the question and supplies feasible times for them.
+  const dist = source === undefined
+    ? new Map(nodes.map(node => [node, 0n]))
+    : new Map([[source, 0n]]);
+  const previous = new Map();
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let last;
+    for (const arc of arcs) {
+      if (!dist.has(arc.from)) continue;
+      const bound = dist.get(arc.from) + arc.weight;
+      if (!dist.has(arc.to) || bound < dist.get(arc.to)) {
+        dist.set(arc.to, bound);
+        previous.set(arc.to, arc);
+        last = arc.to;
+      }
+    }
+    if (last === undefined) return { dist };
+    if (pass === nodes.length - 1) return { cycle: negativeCycle(last, previous, nodes) };
+  }
+}
+
+// Among all paths proving this same bound, prefer the fewest rows.
+// Breadth-first traversal of tight arcs also avoids zero-weight loops.
+function tightPath(arcs, dist, start, end) {
+  const links = new Map();
+  for (const arc of arcs) {
+    if (!dist.has(arc.from) || dist.get(arc.from) + arc.weight !== dist.get(arc.to)) continue;
+    if (!links.has(arc.from)) links.set(arc.from, []);
+    links.get(arc.from).push(arc);
+  }
+  const queue = [start];
+  const parent = new Map([[start, null]]);
+  for (const at of queue) {
+    if (at === end) break;
+    for (const arc of links.get(at) ?? []) {
+      if (parent.has(arc.to)) continue;
+      parent.set(arc.to, arc);
+      queue.push(arc.to);
+    }
+  }
+  const path = [];
+  for (let v = end; v !== start; v = parent.get(v).from) path.push(step(parent.get(v)));
+  return path.reverse();
+}
+
+function classify(min, max) {
+  if (min > 0n) return 'a-first';
+  if (max < 0n) return 'b-first';
+  if (min === 0n && max === 0n) return 'tie';
+  if (min === 0n) return 'a-first-or-tie';
+  if (max === 0n) return 'b-first-or-tie';
+  return 'any';
+}
+
+function solve({ query, rows, nodes }) {
+  const [a, b] = query;
+  const proof = {
+    format: 'proof-of-order/1',
+    ask: [a, b],
+    rows: rows.map(r => [r.line, r.from, r.to, String(r.lo), String(r.hi)]),
+  };
+  const arcs = arcsFor(rows);
+  const global = bellmanFord(nodes, arcs);
+  if (global.cycle) {
+    const sum = global.cycle.reduce((total, arc) => total + arc.weight, 0n);
+    return { ...proof, kind: 'conflict', cycle: global.cycle.map(step), sumNs: String(sum) };
+  }
+
+  const fromA = bellmanFord(nodes, arcs, a).dist;
+  const fromB = bellmanFord(nodes, arcs, b).dist;
+  function schedule(gap) {
+    // Anchor A at zero and B at gap. Pointwise minima preserve every arc
+    // inequality. Symmetric reachability keeps unrelated components intact.
+    function time(v) {
+      if (!fromA.has(v)) return fromB.has(v) ? gap + fromB.get(v) : global.dist.get(v);
+      if (!fromB.has(v)) return fromA.get(v);
+      const viaA = fromA.get(v);
+      const viaB = gap + fromB.get(v);
+      return viaA < viaB ? viaA : viaB;
+    }
+    const timesNs = Object.fromEntries(nodes.map(v => [v, String(time(v))]));
+    return { gapNs: String(gap), timesNs };
+  }
+
+  if (!fromA.has(b)) {
+    return {
+      ...proof, kind: 'unlinked', order: 'any',
+      cut: nodes.filter(node => fromA.has(node)),
+      schedules: [-1n, 0n, 1n].map(schedule),
+    };
+  }
+  const min = -fromB.get(a);
+  const max = fromA.get(b);
+  const gaps = new Set([min]);
+  if (min < 0n && max > 0n) gaps.add(0n);
+  gaps.add(max);
+  return {
+    ...proof, kind: 'bounded', order: classify(min, max),
+    minNs: String(min), maxNs: String(max),
+    lowerPath: tightPath(arcs, fromB, b, a),
+    upperPath: tightPath(arcs, fromA, a, b),
+    schedules: [...gaps].map(schedule),
+  };
+}
+
+// src/check.mjs
+// Deliberately standalone. This module has no imports and does no graph
+// search. Its only authority for a bound is the corresponding input row.
+const MAX_PROOF_BYTES = 262_144;
+
+class ProofError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ProofError';
+    this.code = 'proof';
+  }
+}
+
+function requireProof(condition, message) {
+  if (!condition) throw new ProofError(message);
+}
+
+function fields(value, keys) {
+  requireProof(value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k)),
+  'A proof object has missing or unexpected fields.');
+}
+
+function tuple(value, expected) {
+  return Array.isArray(value) && value.length === expected.length &&
+    expected.every((item, i) => value[i] === item);
+}
+
+function integer(value) {
+  requireProof(typeof value === 'string' && /^(?:0|-?[1-9][0-9]{0,39})$/.test(value),
+    'Times must be canonical integer strings of at most 40 digits.');
+  return BigInt(value);
+}
+
+function checkSchedule({ query, rows, nodes }, schedule, expectedGap) {
+  fields(schedule, ['gapNs', 'timesNs']);
+  const { gapNs, timesNs } = schedule;
+  requireProof(gapNs === String(expectedGap), 'The schedule has the wrong gap.');
+  fields(timesNs, nodes);
+  const times = new Map(nodes.map(name => [name, integer(timesNs[name])]));
+  requireProof(times.get(query[0]) === 0n && times.get(query[1]) === expectedGap,
+    'The question events are at the wrong times.');
+  for (const { line, from, to, lo, hi } of rows) {
+    const difference = times.get(to) - times.get(from);
+    requireProof(lo <= difference && difference <= hi, 'The schedule violates line ' + line + '.');
+  }
+}
+
+function checkSchedules(problem, proof, gaps) {
+  requireProof(Array.isArray(proof.schedules) && proof.schedules.length === gaps.length,
+    'Expected one schedule per distinct endpoint and a tie when possible.');
+  gaps.forEach((value, i) => checkSchedule(problem, proof.schedules[i], value));
+}
+
+// Adding the referenced inequalities cancels the intermediate times.
+// The only possible remainder is t(end) - t(start) <= sum.
+function pathSum(problem, path, start, end, cycle = false) {
+  const byLine = new Map(problem.rows.map(row => [row.line, row]));
+  requireProof(Array.isArray(path) && path.length <= problem.nodes.length,
+    'A path must be a short list of steps.');
+  const visited = new Set();
+  let sum = 0n;
+  let here = start;
+  for (const step of path) {
+    fields(step, ['line', 'side', 'from', 'to', 'maxNs']);
+    const row = byLine.get(step.line);
+    requireProof(row && (step.side === 'hi' || step.side === 'lo'), 'Unknown line or side on a path.');
+    const [from, to, limit] = step.side === 'hi'
+      ? [row.from, row.to, row.hi] : [row.to, row.from, -row.lo];
+    requireProof(step.from === from && step.to === to && step.maxNs === String(limit),
+      'A step misstates the bound on line ' + row.line + '.');
+    requireProof(here === from && !visited.has(from), 'Broken or repeated link in a path.');
+    visited.add(from);
+    here = to;
+    sum += limit;
+  }
+  requireProof(here === end && (cycle || !visited.has(end)), 'Wrong endpoint or non-simple path.');
+  return sum;
+}
+
+function checkConflict(problem, proof) {
+  requireProof(Array.isArray(proof.cycle) && proof.cycle.length > 0, 'Expected a nonempty cycle.');
+  const start = proof.cycle[0]?.from;
+  const sum = pathSum(problem, proof.cycle, start, start, true);
+  requireProof(sum < 0n && String(sum) === proof.sumNs, 'The loop must sum to the stated negative bound.');
+}
+
+function checkUnlinked(problem, proof) {
+  const [a, b] = problem.query;
+  const nodes = new Set(problem.nodes);
+  requireProof(proof.order === 'any' && Array.isArray(proof.cut) && proof.cut.length < nodes.size,
+    'Expected a partition allowing every order.');
+  const side = new Set(proof.cut);
+  requireProof(side.size === proof.cut.length && proof.cut.every(v => nodes.has(v)) &&
+    side.has(a) && !side.has(b), 'The partition must separate the two events.');
+  for (const { from, to, line } of problem.rows) {
+    requireProof(side.has(from) === side.has(to), 'Line ' + line + ' crosses the partition.');
+  }
+  checkSchedules(problem, proof, [-1n, 0n, 1n]);
+}
+
+function checkBounded(problem, proof) {
+  const [a, b] = problem.query;
+  const lo = integer(proof.minNs);
+  const hi = integer(proof.maxNs);
+  requireProof(lo <= hi, 'The answer interval is reversed.');
+  requireProof(pathSum(problem, proof.lowerPath, b, a) === -lo, 'The lower bound lacks a matching path.');
+  requireProof(pathSum(problem, proof.upperPath, a, b) === hi, 'The upper bound lacks a matching path.');
+
+  // Which of negative, zero and positive occur inside this closed interval?
+  const signs = (lo < 0n ? '-' : '') + (lo <= 0n && hi >= 0n ? '0' : '') + (hi > 0n ? '+' : '');
+  const orders = { '-': 'b-first', '-0': 'b-first-or-tie', '0': 'tie',
+    '0+': 'a-first-or-tie', '+': 'a-first', '-0+': 'any' };
+  requireProof(proof.order === orders[signs], 'The stated order disagrees with the endpoints.');
+  const gaps = lo === hi ? [lo] : signs === '-0+' ? [lo, 0n, hi] : [lo, hi];
+  checkSchedules(problem, proof, gaps);
+}
+
+function verify(problem, proof) {
+  const base = ['format', 'ask', 'rows', 'kind'];
+  if (proof?.kind === 'conflict') fields(proof, [...base, 'cycle', 'sumNs']);
+  else if (proof?.kind === 'unlinked') fields(proof, [...base, 'order', 'cut', 'schedules']);
+  else if (proof?.kind === 'bounded') {
+    fields(proof, [...base, 'order', 'minNs', 'maxNs', 'lowerPath', 'upperPath', 'schedules']);
+  } else throw new ProofError('Unknown proof kind.');
+
+  requireProof(proof.format === 'proof-of-order/1' && tuple(proof.ask, problem.query),
+    'Wrong format or question.');
+  requireProof(Array.isArray(proof.rows) && proof.rows.length === problem.rows.length,
+    'Measurement count differs from the case.');
+  problem.rows.forEach(({ line, from, to, lo, hi }, i) => {
+    requireProof(tuple(proof.rows[i], [line, from, to, String(lo), String(hi)]),
+      'The proof differs from the case on line ' + line + '.');
+  });
+  if (proof.kind === 'conflict') checkConflict(problem, proof);
+  if (proof.kind === 'unlinked') checkUnlinked(problem, proof);
+  if (proof.kind === 'bounded') checkBounded(problem, proof);
+  return proof;
+}
+
+function verifyBytes(problem, bytes) {
+  requireProof(bytes.length <= MAX_PROOF_BYTES, 'A proof may use at most 262,144 UTF-8 bytes.');
+  let text;
+  let proof;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    proof = JSON.parse(text);
+  } catch {
+    throw new ProofError('Expected a UTF-8 JSON proof.');
+  }
+  verify(problem, proof);
+  // Only after validating the shallow schema, serialize once. No legitimate
+  // string contains whitespace or needs escapes. A lexical mismatch catches
+  // duplicate keys and numeric line tokens that JSON.parse silently rounded.
+  requireProof(JSON.stringify(proof) === text.replace(/[ \t\r\n]/g, ''),
+    'Use unique keys, plain ASCII strings and integer line numbers.');
+  return proof;
+}
+
+// src/explore.mjs
+
+// Construct another witness from an already verified proof. No graph search.
+// The interactive field reserves one extra digit for adding an offset.
+function scheduleAt(problem, proof, gap) {
+  if (typeof gap !== 'bigint' || gap <= -(10n ** 39n) || gap >= 10n ** 39n) {
+    throw new RangeError('Enter an integer gap of at most 39 digits in nanoseconds.');
+  }
+  if (proof.kind === 'conflict') throw new RangeError('The measurements conflict.');
+
+  const supplied = proof.schedules.find(s => s.gapNs === String(gap));
+  let schedule = supplied;
+  if (!schedule) {
+    const times = new Map();
+    if (proof.kind === 'unlinked') {
+      // Move the side containing B as one rigid unit. No row crosses the cut.
+      const fixed = new Set(proof.cut);
+      const zero = proof.schedules[1].timesNs;
+      for (const v of problem.nodes) {
+        times.set(v, String(BigInt(zero[v]) + (fixed.has(v) ? 0n : gap)));
+      }
+    } else {
+      const lo = BigInt(proof.minNs);
+      const hi = BigInt(proof.maxNs);
+      if (gap < lo || gap > hi) throw new RangeError('The gap is outside the proven interval.');
+      const lower = proof.schedules[0].timesNs;
+      const upper = proof.schedules.at(-1).timesNs;
+      // Translation preserves differences, and the pointwise minimum
+      // preserves upper bounds. A stays at 0 and B moves to the chosen gap.
+      for (const v of problem.nodes) {
+        const shifted = BigInt(lower[v]) + gap - lo;
+        const ceiling = BigInt(upper[v]);
+        times.set(v, String(shifted < ceiling ? shifted : ceiling));
+      }
+    }
+    schedule = { gapNs: String(gap), timesNs: Object.fromEntries(times) };
+  }
+  checkSchedule(problem, schedule, gap);
+  return schedule;
+}
+
+// web/present.mjs
+
+const examples = [
+  ['start', 'Shared flash', 'Two clocks recorded a flash. One also recorded a green light, the other the first movement. Which came first?'],
+  ['narrow', 'A second reading', 'One extra observation pins the flash to 500 ms on the light controller. The clocks now have just one possible offset.'],
+  ['reversal', 'One nanosecond apart', 'The press appears first in the log. A common mark lets us compare the two timestamps exactly.'],
+  ['relay', 'Three clocks in a chain', 'A pulse and a click link three instruments. An independent elapsed time limits the gap further.'],
+  ['tie', 'Same instant', 'Two readings coincide on a clock that has counted far beyond the safe integer range of ordinary JavaScript numbers.'],
+  ['isolated', 'No shared event', 'Neither instrument saw an event recorded by the other. The difference between their zero points is unconstrained.'],
+  ['conflict', 'Conflicting intervals', 'The first two intervals take at least 17 ms together. Compare that with the direct measurement on line 4.'],
+];
+
+function formatNs(value, showPlus = false) {
+  const ns = BigInt(value);
+  const sign = ns < 0n ? '−' : showPlus && ns > 0n ? '+' : '';
+  const mag = ns < 0n ? -ns : ns;
+  const [factor, unit] = mag >= 1_000_000_000n ? [1_000_000_000n, 's']
+    : mag >= 1_000_000n ? [1_000_000n, 'ms']
+      : mag >= 1_000n ? [1_000n, 'us'] : [1n, 'ns'];
+  const whole = mag / factor;
+  const fraction = String(factor + mag % factor).slice(1).replace(/0+$/, '');
+  return sign + whole + (fraction ? '.' + fraction : '') + '\u202f' + unit;
+}
+
+function readGap(text) {
+  if (text.length > 64) throw new RangeError('Use at most 39 integer digits in nanoseconds.');
+  const word = text.trim().replace(/^−/, '-');
+  const raw = /^([+-]?(?:0|[1-9][0-9]{0,38}))(?:ns)?$/.exec(word);
+  return raw ? BigInt(raw[1]) : parseTime(word);
+}
+
+function describe(proof) {
+  const [a, b] = proof.ask;
+  if (proof.kind === 'conflict') {
+    return ['The measurements conflict.', 'No timeline can satisfy all the rows, even outside the question.'];
+  }
+  if (proof.kind === 'unlinked') {
+    return ['No shared time reference.', 'Every integer gap is possible. The three examples below are one nanosecond apart.'];
+  }
+  const descriptions = {
+    'a-first': [a + ' comes first.', b + ' must follow in every possible timeline.'],
+    'b-first': [b + ' comes first.', a + ' must follow in every possible timeline.'],
+    'tie': [a === b ? 'The same event.' : 'The events coincide.', 'The gap is exactly zero on the nanosecond grid.'],
+    'a-first-or-tie': [a + ' comes first or ties.', b + ' cannot occur earlier.'],
+    'b-first-or-tie': [b + ' comes first or ties.', a + ' cannot occur earlier.'],
+    'any': ['Either event could be first.', 'A tie also fits. Both ends of the interval are attainable.'],
+  };
+  return descriptions[proof.order];
+}
+
+// Use integer arithmetic even for the graphic. Only the marker positions
+// are rounded down, to millionths of a percent. Labels retain every digit.
+function positions(gaps) {
+  let left = 0n;
+  let right = 0n;
+  for (const gap of gaps) {
+    if (gap < left) left = gap;
+    if (gap > right) right = gap;
+  }
+  return value => {
+    if (left === right) return '50%';
+    const units = 5_000_000n + (value - left) * 90_000_000n / (right - left);
+    return String(units).slice(0, -6) + '.' + String(units).slice(-6) + '%';
+  };
+}
+
+// web/app.mjs
+
+const element = id => document.getElementById(id);
+function tag(name, text, className) {
+  const node = document.createElement(name);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function table(caption, records) {
+  const node = tag('table');
+  node.append(tag('caption', caption));
+  const body = tag('tbody');
+  for (const record of records) {
+    const row = tag('tr');
+    record.forEach((value, i) => {
+      const cell = tag(i === 0 ? 'th' : 'td');
+      if (i === 0) cell.scope = 'row';
+      cell.append(value);
+      row.append(cell);
+    });
+    body.append(row);
+  }
+  node.append(body);
+  return node;
+}
+
+function reading(ns, plus = false) {
+  const span = tag('span', formatNs(ns, plus), 'value');
+  span.title = ns + ' ns';
+  return span;
+}
+
+function goToLine(line) {
+  const editor = element('case');
+  const lines = editor.value.split('\n');
+  const offset = lines.slice(0, line - 1).reduce((sum, word) => sum + word.length + 1, 0);
+  editor.focus();
+  editor.setSelectionRange(offset, offset + lines[line - 1].length);
+  editor.scrollTop = Math.max(0, line - 3) * parseFloat(getComputedStyle(editor).lineHeight);
+  editor.scrollLeft = 0;
+  editor.scrollIntoView({ block: 'nearest' });
+}
+
+function lineLink(line) {
+  const link = tag('button', String(line), 'line-ref');
+  link.title = 'Go to line ' + line;
+  link.setAttribute('aria-label', link.title);
+  link.onclick = () => goToLine(line);
+  return link;
+}
+
+function pathTable(caption, path, total) {
+  const group = tag('div');
+  const rows = path.map(s => [lineLink(s.line), s.to + ' − ' + s.from, '≤ ' + formatNs(s.maxNs)]);
+  group.append(table(caption, rows), tag('p', total, 'path-sum'));
+  return group;
+}
+
+function explain(problem, proof) {
+  const [a, b] = proof.ask;
+  const title = element('proof-title');
+  const text = element('proof-text');
+  const paths = element('paths');
+  element('proof').hidden = false;
+  element('proof').classList.toggle('wide', proof.kind === 'conflict');
+  paths.replaceChildren();
+  if (proof.kind === 'conflict') {
+    title.textContent = 'Why the loop is impossible';
+    text.textContent = 'Add these inequalities. Every time cancels, leaving zero bounded by a negative number. Each listed row is needed for this loop. Other conflicts may exist.';
+    paths.append(pathTable('Line · difference · limit', proof.cycle, 'Sum of bounds gives 0 ≤ ' + formatNs(proof.sumNs)));
+  } else if (proof.kind === 'unlinked') {
+    title.textContent = 'Why the gap is unlimited';
+    text.textContent = 'No measurement crosses between these groups. Shift every time on the second side by the same amount and every reading stays valid.';
+    const fixed = new Set(proof.cut);
+    for (const [label, inside] of [['Fixed side', true], ['Movable side', false]]) {
+      const group = tag('div');
+      group.append(tag('div', label, 'group-name'));
+      group.append(tag('div', problem.nodes.filter(v => fixed.has(v) === inside).join(', '), 'group-list'));
+      paths.append(group);
+    }
+  } else if (a === b) {
+    title.textContent = 'Why the gap is zero';
+    text.textContent = 'Subtracting an event time from itself always gives zero. No measurement path is needed.';
+  } else {
+    title.textContent = 'Why the bounds are exact';
+    text.textContent = 'Add the inequalities in each column. The minimum uses the reverse difference. Select a line number to see its source.';
+    paths.append(
+      pathTable('Minimum · ' + formatNs(proof.minNs, true), proof.lowerPath,
+        a + ' − ' + b + ' ≤ ' + formatNs(-BigInt(proof.minNs))),
+      pathTable('Maximum · ' + formatNs(proof.maxNs, true), proof.upperPath,
+        b + ' − ' + a + ' ≤ ' + formatNs(proof.maxNs)),
+    );
+  }
+}
+
+function showSchedule(problem, proof, gap) {
+  const { timesNs } = scheduleAt(problem, proof, gap);
+  const [a, b] = proof.ask;
+  element('schedule').hidden = false;
+  element('schedule-text').textContent = 'With ' + a + ' at zero, ' + b + ' is at ' + formatNs(gap, true) + '.';
+  const times = element('times');
+  times.replaceChildren();
+  for (const [caption, clocks] of [['Events', false], ['Clock zero points', true]]) {
+    const names = problem.nodes.filter(v => v.startsWith('@') === clocks);
+    if (names.length) times.append(table(caption, names.map(v => [v, reading(timesNs[v], true)])));
+  }
+  element('audit').hidden = false;
+  const count = problem.rows.length;
+  const noun = count === 1 ? ' measurement holds' : ' measurements hold';
+  element('audit-label').textContent = count + noun + ' at a gap of ' + formatNs(gap, true);
+  const rows = problem.rows.map(({ line, from, to, hi, lo }) => {
+    const actual = BigInt(timesNs[to]) - BigInt(timesNs[from]);
+    const allowed = lo === hi ? formatNs(lo) : formatNs(lo) + ' to ' + formatNs(hi);
+    return [lineLink(line), to + ' − ' + from, reading(actual), allowed];
+  });
+  element('checks').replaceChildren(table('Line · difference · actual · allowed', rows));
+}
+
+function timelines(problem, proof) {
+  const [a, b] = proof.ask;
+  element('viewer').hidden = false;
+  element('event-a').textContent = a;
+  element('event-b').textContent = b;
+  const list = element('timelines');
+  const explorer = element('try-gap');
+  explorer.hidden = proof.kind === 'bounded' && proof.minNs === proof.maxNs;
+  const supplied = proof.schedules.map(s => BigInt(s.gapNs));
+  const input = element('gap');
+  const message = element('gap-message');
+  input.value = '';
+  message.textContent = '';
+  input.oninput = () => { message.textContent = ''; };
+
+  function draw(selected) {
+    const choices = [...new Set([...supplied, selected])].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+    const position = positions(choices);
+    list.replaceChildren();
+    for (const gap of choices) {
+      const label = gap === 0n ? 'Same instant' : (gap > 0n ? a : b) + ' first';
+      const button = tag('button', undefined, 'timeline');
+      button.setAttribute('aria-pressed', String(gap === selected));
+      const track = tag('span', undefined, 'track');
+      track.setAttribute('aria-hidden', 'true');
+      track.style.setProperty('--zero', position(0n));
+      track.style.setProperty('--gap', position(gap));
+      track.append(tag('span', undefined, 'anchor'), tag('span', undefined, 'point'));
+      button.append(tag('span', label, 'outcome'), track, reading(gap, true));
+      button.onclick = () => {
+        showSchedule(problem, proof, gap);
+        for (const sibling of list.children) sibling.setAttribute('aria-pressed', String(sibling === button));
+        message.textContent = '';
+        input.value = '';
+      };
+      list.append(button);
+    }
+  }
+  const first = supplied[0];
+  draw(first);
+  showSchedule(problem, proof, first);
+  explorer.onsubmit = event => {
+    event.preventDefault();
+    try {
+      const gap = readGap(input.value);
+      showSchedule(problem, proof, gap);
+      draw(gap);
+      message.textContent = '';
+    } catch (error) {
+      message.textContent = error instanceof RangeError || error instanceof CaseError
+        ? error.message : 'This schedule could not be checked.';
+    }
+  };
+}
+
+function showResult(problem, proof) {
+  const [headline, detail] = describe(proof);
+  element('headline').textContent = headline;
+  element('detail').textContent = detail;
+  const range = element('range');
+  range.replaceChildren();
+  if (proof.kind === 'conflict') {
+    range.append(tag('span', '0 ≤ ' + formatNs(proof.sumNs), 'amount'));
+  } else if (proof.kind === 'bounded') {
+    const [a, b] = proof.ask;
+    const min = formatNs(proof.minNs, true);
+    const value = proof.minNs === proof.maxNs ? min : min + ' to ' + formatNs(proof.maxNs, true);
+    range.append(tag('code', b + ' − ' + a), tag('span', value, 'amount'));
+  }
+  if (proof.kind !== 'conflict') timelines(problem, proof);
+  explain(problem, proof);
+  element('checked').hidden = false;
+}
+
+function saveFile(filename, bytes, type) {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const anchor = tag('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function startApp(samples) {
+  const editor = element('case');
+  const picker = element('example');
+  const notes = new Map();
+  const status = element('file-status');
+  const gutter = element('numbers');
+  const original = { name: '', text: '' };
+  let revision = 0;
+  let active;
+  for (const [id, label, note] of examples) {
+    const option = tag('option', label);
+    option.value = id;
+    picker.append(option);
+    notes.set(id, note);
+  }
+
+  function refresh() {
+    revision++;
+    active = undefined;
+    const text = editor.value;
+    const changed = text !== original.text;
+    picker.value = changed ? '' : original.name;
+    picker.options[0].textContent = changed ? 'Edited case' : 'Opened file';
+    element('case-note').textContent = notes.get(picker.value) ?? '';
+    element('case-note').hidden = !picker.value;
+    element('narrow').hidden = picker.value !== 'start';
+    element('verify').disabled = true;
+    element('download').disabled = true;
+    element('save-case').disabled = true;
+    element('audit').open = false;
+    for (const id of ['checked', 'viewer', 'schedule', 'proof', 'audit', 'file-status', 'locate']) {
+      element(id).hidden = true;
+    }
+
+    const count = text.length <= MAX_CASE_BYTES ? text.split('\n').length : 0;
+    gutter.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+    gutter.parentElement.style.setProperty('--gutter', count > 99 ? (String(count).length + 2) + 'em' : '');
+    gutter.scrollTop = editor.scrollTop;
+    try {
+      const problem = parseCase(text);
+      const bytes = new TextEncoder().encode(JSON.stringify(solve(problem), null, 2) + '\n');
+      const proof = verifyBytes(problem, bytes);
+      showResult(problem, proof);
+      active = { problem, bytes };
+      element('verify').disabled = false;
+      element('download').disabled = false;
+      element('save-case').disabled = false;
+    } catch (error) {
+      const known = error instanceof CaseError;
+      element('headline').textContent = known ? (error.line ? 'Check line ' + error.line + '.' : 'Check the case.') : 'Could not verify the result.';
+      element('detail').textContent = known ? error.message : 'An internal consistency check failed.';
+      element('range').replaceChildren();
+      element('save-case').disabled = !known || ['size', 'encoding'].includes(error.code);
+      if (known && error.line) {
+        element('locate').hidden = false;
+        element('locate').onclick = () => goToLine(error.line);
+      }
+    }
+  }
+
+  function loadCase(name, text) {
+    editor.value = text;
+    editor.scrollTop = 0;
+    editor.scrollLeft = 0;
+    original.name = name;
+    original.text = editor.value;
+    refresh();
+  }
+
+  function notice(message) {
+    status.textContent = message;
+    status.hidden = false;
+  }
+
+  // An old file read must never overwrite a more recent edit or claim
+  // verification against a different case.
+  async function loadFile(input, isProof) {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = '';
+    const request = ++revision;
+    const limit = isProof ? MAX_PROOF_BYTES : MAX_CASE_BYTES;
+    if (file.size > limit) {
+      notice(isProof ? 'Proof rejected. The file exceeds 262,144 bytes.' : 'Case unchanged. The file exceeds 65,536 bytes.');
+      return;
+    }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (revision !== request) return;
+      if (isProof) {
+        verifyBytes(active.problem, bytes);
+        notice('File verified. The proof checks out against every measurement and the question in this case.');
+      } else {
+        loadCase('', readCaseBytes(bytes));
+      }
+    } catch (error) {
+      if (revision !== request) return;
+      if (error instanceof ProofError) notice('Proof rejected. ' + error.message);
+      else if (error instanceof CaseError) notice('Case unchanged. ' + error.message);
+      else notice('Could not read the selected file. The editor is unchanged.');
+    }
+  }
+
+  editor.oninput = refresh;
+  editor.onscroll = () => { gutter.scrollTop = editor.scrollTop; };
+  picker.onchange = () => loadCase(picker.value, samples[picker.value]);
+  element('narrow').onclick = () => loadCase('narrow', samples.narrow);
+  element('reset').onclick = () => loadCase(original.name, original.text);
+  element('open-case').onclick = () => element('case-file').click();
+  element('case-file').onchange = event => loadFile(event.target, false);
+  element('save-case').onclick = () => saveFile('order.case', editor.value, 'text/plain;charset=utf-8');
+  element('download').onclick = () => saveFile('order.proof.json', active.bytes, 'application/json');
+  element('verify').onclick = () => element('proof-file').click();
+  element('proof-file').onchange = event => loadFile(event.target, true);
+  element('guide-open').onclick = () => element('guide').showModal();
+  element('guide-close').onclick = () => element('guide').close();
+  loadCase('start', samples.start);
+}
+
+startApp({"start":"# Times on two instruments, in milliseconds\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nask green move\n","narrow":"# A second reading pins down the flash\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nseen led flash 500ms\nask green move\n","reversal":"# Press was logged first. Was it earlier?\nseen console press 12.003000001s\nseen reader scan 12.003000000s\nseen console mark 4s\nseen reader mark 4s\nask press scan\n","relay":"# Two flashes bridge three clocks\nseen camera start 2ms..3ms\nseen camera pulse 4ms\nseen sound pulse 8ms..9ms\nseen sound click 12ms\nseen timer click 20ms\nseen timer stop 24ms..26ms\ngap start stop 10ms..15ms\nask start stop\n","tie":"# One clock, two huge time stamps\nseen log enter 90071992547409920001ns\nseen log exit 90071992547409920001ns\nask enter exit\n","isolated":"# No event was seen by both clocks\nseen cam move 1.01s\nseen led green 5ms\nask green move\n","conflict":"# Which three lines cannot all be true?\ngap start mark 12ms..14ms\ngap mark end 5ms..9ms\ngap start end 15ms..16ms\ngap start end 1ms..1s\nask start end\n"});
+})();
+</script>
+</body>
+</html>
