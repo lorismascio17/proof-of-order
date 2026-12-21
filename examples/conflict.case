@@ -1,0 +1,6 @@
+# Which three lines cannot all be true?
+gap start mark 12ms..14ms
+gap mark end 5ms..9ms
+gap start end 15ms..16ms
+gap start end 1ms..1s
+ask start end

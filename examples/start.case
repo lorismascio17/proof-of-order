@@ -1,0 +1,6 @@
+# Times on two instruments, in milliseconds
+seen cam flash 100ms
+seen led flash 497ms..503ms
+seen led green 649ms
+seen cam move 250ms
+ask green move

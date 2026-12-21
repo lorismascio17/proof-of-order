@@ -1,0 +1,4 @@
+# One clock, two huge time stamps
+seen log enter 90071992547409920001ns
+seen log exit 90071992547409920001ns
+ask enter exit

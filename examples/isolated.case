@@ -1,0 +1,4 @@
+# No event was seen by both clocks
+seen cam move 1.01s
+seen led green 5ms
+ask green move

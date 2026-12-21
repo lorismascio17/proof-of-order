@@ -1,0 +1,6 @@
+# Press was logged first. Was it earlier?
+seen console press 12.003000001s
+seen reader scan 12.003000000s
+seen console mark 4s
+seen reader mark 4s
+ask press scan

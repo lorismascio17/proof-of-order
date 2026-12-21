@@ -1,0 +1,7 @@
+# A second reading pins down the flash
+seen cam flash 100ms
+seen led flash 497ms..503ms
+seen led green 649ms
+seen cam move 250ms
+seen led flash 500ms
+ask green move

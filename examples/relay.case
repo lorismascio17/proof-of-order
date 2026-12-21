@@ -1,0 +1,9 @@
+# Two flashes bridge three clocks
+seen camera start 2ms..3ms
+seen camera pulse 4ms
+seen sound pulse 8ms..9ms
+seen sound click 12ms
+seen timer click 20ms
+seen timer stop 24ms..26ms
+gap start stop 10ms..15ms
+ask start stop
