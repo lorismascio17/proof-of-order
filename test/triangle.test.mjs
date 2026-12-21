@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCase } from '../src/case.mjs';
 import { solve } from '../src/solve.mjs';
+import { verify } from '../src/check.mjs';
+import { scheduleAt } from '../src/explore.mjs';
 
 // A = 0 by translation. The AB and AC rows force B and C into this
 // five-point grid, so direct substitution covers every feasible assignment.
@@ -43,7 +45,8 @@ test('all 3,375 closed-interval triangles agree with direct substitution', t => 
       'ask A B',
     ].join('\n');
     const gaps = enumerate(ab, bc, ac);
-    const proof = solve(parseCase(text));
+    const problem = parseCase(text);
+    const proof = verify(problem, solve(problem));
     const category = gaps.length ? orderFromValues(gaps) : 'conflict';
     counts.set(category, (counts.get(category) ?? 0) + 1);
     total++;
@@ -56,7 +59,9 @@ test('all 3,375 closed-interval triangles agree with direct substitution', t => 
     assert.equal(proof.minNs, String(gaps.at(0)), text);
     assert.equal(proof.maxNs, String(gaps.at(-1)), text);
     assert.equal(BigInt(gaps.length), gaps.at(-1) - gaps[0] + 1n, text);
-    for (const { gapNs, timesNs } of proof.schedules) {
+    for (const gap of gaps) {
+      const { gapNs, timesNs } = scheduleAt(problem, proof, gap);
+      assert.equal(gapNs, String(gap), text);
       const b = BigInt(timesNs.B);
       const c = BigInt(timesNs.C);
       assert.equal(timesNs.A, '0', text);
