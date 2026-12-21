@@ -32,17 +32,17 @@ export function readGap(text) {
 export function describe(proof) {
   const [a, b] = proof.ask;
   if (proof.kind === 'conflict') {
-    return ['The measurements conflict.', 'No timeline can satisfy all the rows, even outside the question.'];
+    return ['The measurements conflict.', 'At least one of the rows in the loop below must change before a timeline can exist.'];
   }
   if (proof.kind === 'unlinked') {
-    return ['No shared time reference.', 'Every integer gap is possible. The three examples below are one nanosecond apart.'];
+    return ['No shared time reference.', 'Every integer gap is possible. The sample gaps of −1, 0 and +1 ns show all three orders.'];
   }
   const descriptions = {
-    'a-first': [a + ' comes first.', b + ' must follow in every possible timeline.'],
-    'b-first': [b + ' comes first.', a + ' must follow in every possible timeline.'],
+    'a-first': ['The first event is “' + a + '”.', 'Every possible timeline places “' + b + '” later.'],
+    'b-first': ['The first event is “' + b + '”.', 'Every possible timeline places “' + a + '” later.'],
     'tie': [a === b ? 'The same event.' : 'The events coincide.', 'The gap is exactly zero on the nanosecond grid.'],
-    'a-first-or-tie': [a + ' comes first or ties.', b + ' cannot occur earlier.'],
-    'b-first-or-tie': [b + ' comes first or ties.', a + ' cannot occur earlier.'],
+    'a-first-or-tie': ['Either “' + a + '” comes first or the events tie.', 'No schedule can put “' + b + '” first.'],
+    'b-first-or-tie': ['Either “' + b + '” comes first or the events tie.', 'No schedule can put “' + a + '” first.'],
     'any': ['Either event could be first.', 'A tie also fits. Both ends of the interval are attainable.'],
   };
   return descriptions[proof.order];

@@ -318,7 +318,7 @@ dd + dt { margin-top: 12px; }
         <textarea id="case" aria-label="Case text" aria-describedby="case-tip"
           wrap="off" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       </div>
-      <p class="fine" id="case-tip">Edit any line to recalculate. The last name in <code>ask</code> is measured relative to the first.</p>
+      <p class="fine" id="case-tip">Edit a line to recalculate. <code>ask A B</code> means B minus A.</p>
       <p class="note" id="case-note"></p>
       <button class="link accent" id="narrow" hidden>Add the 500 ms flash reading →</button>
     </section>
@@ -887,17 +887,17 @@ function readGap(text) {
 function describe(proof) {
   const [a, b] = proof.ask;
   if (proof.kind === 'conflict') {
-    return ['The measurements conflict.', 'No timeline can satisfy all the rows, even outside the question.'];
+    return ['The measurements conflict.', 'At least one of the rows in the loop below must change before a timeline can exist.'];
   }
   if (proof.kind === 'unlinked') {
-    return ['No shared time reference.', 'Every integer gap is possible. The three examples below are one nanosecond apart.'];
+    return ['No shared time reference.', 'Every integer gap is possible. The sample gaps of −1, 0 and +1 ns show all three orders.'];
   }
   const descriptions = {
-    'a-first': [a + ' comes first.', b + ' must follow in every possible timeline.'],
-    'b-first': [b + ' comes first.', a + ' must follow in every possible timeline.'],
+    'a-first': ['The first event is “' + a + '”.', 'Every possible timeline places “' + b + '” later.'],
+    'b-first': ['The first event is “' + b + '”.', 'Every possible timeline places “' + a + '” later.'],
     'tie': [a === b ? 'The same event.' : 'The events coincide.', 'The gap is exactly zero on the nanosecond grid.'],
-    'a-first-or-tie': [a + ' comes first or ties.', b + ' cannot occur earlier.'],
-    'b-first-or-tie': [b + ' comes first or ties.', a + ' cannot occur earlier.'],
+    'a-first-or-tie': ['Either “' + a + '” comes first or the events tie.', 'No schedule can put “' + b + '” first.'],
+    'b-first-or-tie': ['Either “' + b + '” comes first or the events tie.', 'No schedule can put “' + a + '” first.'],
     'any': ['Either event could be first.', 'A tie also fits. Both ends of the interval are attainable.'],
   };
   return descriptions[proof.order];
@@ -1243,7 +1243,7 @@ function startApp(samples) {
   loadCase('start', samples.start);
 }
 
-startApp({"start":"# Times on two instruments, in milliseconds\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nask green move\n","narrow":"# A second reading pins down the flash\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nseen led flash 500ms\nask green move\n","reversal":"# Press was logged first. Was it earlier?\nseen console press 12.003000001s\nseen reader scan 12.003000000s\nseen console mark 4s\nseen reader mark 4s\nask press scan\n","relay":"# Two flashes bridge three clocks\nseen camera start 2ms..3ms\nseen camera pulse 4ms\nseen sound pulse 8ms..9ms\nseen sound click 12ms\nseen timer click 20ms\nseen timer stop 24ms..26ms\ngap start stop 10ms..15ms\nask start stop\n","tie":"# One clock, two huge time stamps\nseen log enter 90071992547409920001ns\nseen log exit 90071992547409920001ns\nask enter exit\n","isolated":"# No event was seen by both clocks\nseen cam move 1.01s\nseen led green 5ms\nask green move\n","conflict":"# Which three lines cannot all be true?\ngap start mark 12ms..14ms\ngap mark end 5ms..9ms\ngap start end 15ms..16ms\ngap start end 1ms..1s\nask start end\n"});
+startApp({"start":"# Two clocks in ms\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nask green move\n","narrow":"# A second reading pins down the flash\nseen cam flash 100ms\nseen led flash 497ms..503ms\nseen led green 649ms\nseen cam move 250ms\nseen led flash 500ms\nask green move\n","reversal":"# Press was logged first. Was it earlier?\nseen console press 12.003000001s\nseen reader scan 12.003000000s\nseen console mark 4s\nseen reader mark 4s\nask press scan\n","relay":"# Two flashes bridge three clocks\nseen camera start 2ms..3ms\nseen camera pulse 4ms\nseen sound pulse 8ms..9ms\nseen sound click 12ms\nseen timer click 20ms\nseen timer stop 24ms..26ms\ngap start stop 10ms..15ms\nask start stop\n","tie":"# One clock, two huge time stamps\nseen log enter 90071992547409920001ns\nseen log exit 90071992547409920001ns\nask enter exit\n","isolated":"# No event was seen by both clocks\nseen cam move 1.01s\nseen led green 5ms\nask green move\n","conflict":"# Which three lines cannot all be true?\ngap start mark 12ms..14ms\ngap mark end 5ms..9ms\ngap start end 15ms..16ms\ngap start end 1ms..1s\nask start end\n"});
 })();
 </script>
 </body>

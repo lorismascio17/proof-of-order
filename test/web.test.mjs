@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { buildPage } from '../build.mjs';
 import { parseCase } from '../src/case.mjs';
 import { verifyBytes } from '../src/check.mjs';
-import { examples, formatNs, positions, readGap } from '../web/present.mjs';
+import { describe, examples, formatNs, positions, readGap } from '../web/present.mjs';
 
 const html = readFileSync(new URL('../Proof-of-Order.html', import.meta.url), 'utf8');
 const read = id => readFileSync(new URL('../examples/' + id + '.case', import.meta.url), 'utf8');
@@ -35,6 +35,18 @@ test('labels preserve integer precision and an arbitrary gap uses exact input un
   const pos = positions([-2n, 0n, 4n]);
   assert.deepEqual([-2n, 0n, 4n].map(pos), ['5.000000%', '35.000000%', '95.000000%']);
   assert.equal(positions([0n])(0n), '50%');
+});
+
+test('all six verdicts preserve case-sensitive event identifiers', () => {
+  const ask = ['northGate', 'South_Gate'];
+  for (const [order, name] of [
+    ['a-first', ask[0]], ['b-first', ask[1]], ['a-first-or-tie', ask[0]], ['b-first-or-tie', ask[1]],
+  ]) {
+    const [headline] = describe({ kind: 'bounded', order, ask });
+    assert.ok(headline.includes('“' + name + '”'));
+  }
+  assert.match(describe({ kind: 'bounded', order: 'tie', ask })[0], /coincide/);
+  assert.match(describe({ kind: 'bounded', order: 'any', ask })[0], /Either/);
 });
 
 // A small DOM test double drives the checked-in script without a browser.
