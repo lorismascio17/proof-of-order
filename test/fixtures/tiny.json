@@ -1,0 +1,19 @@
+{
+  "format": "proof-of-order/1",
+  "ask": ["A", "B"],
+  "rows": [[1, "A", "B", "1", "3"]],
+  "kind": "bounded",
+  "minNs": "1",
+  "maxNs": "3",
+  "order": "a-first",
+  "lowerPath": [
+    { "line": 1, "side": "lo", "from": "B", "to": "A", "maxNs": "-1" }
+  ],
+  "upperPath": [
+    { "line": 1, "side": "hi", "from": "A", "to": "B", "maxNs": "3" }
+  ],
+  "schedules": [
+    { "gapNs": "1", "timesNs": { "A": "0", "B": "1" } },
+    { "gapNs": "3", "timesNs": { "A": "0", "B": "3" } }
+  ]
+}
